@@ -160,6 +160,7 @@ def main():
              '<office:spreadsheet><table:table table:name="Sheet1"/></office:spreadsheet>')
     make_odf(OUT / "min.odp", "application/vnd.oasis.opendocument.presentation",
              '<office:presentation><draw:page draw:name="p1"/></office:presentation>')
+    _zip(OUT / "min.zip", {"empty.txt": ""})
     (OUT / "min.png").write_bytes(make_png())
     (OUT / "min.gif").write_bytes(make_gif())
     (OUT / "min.bmp").write_bytes(make_bmp())

@@ -30,6 +30,10 @@ rules:
   - {match: application/vnd.oasis.opendocument.spreadsheet, dummy: dummies/min.ods}
   - {match: application/vnd.oasis.opendocument.presentation, dummy: dummies/min.odp}
 
+  # Archives
+  - {match: application/zip, dummy: dummies/min.zip}
+  - {match: application/x-zip-compressed, dummy: dummies/min.zip}
+
   # Images
   - {match: image/png, dummy: dummies/min.png}
   - {match: image/jpeg, dummy: dummies/min.jpg}
