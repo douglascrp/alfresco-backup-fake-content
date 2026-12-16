@@ -53,7 +53,7 @@ class BackupTest(unittest.TestCase):
         self.assertEqual((out / "2024/1/1/a/b/pdf.bin").read_bytes(), (ROOT / "dummies/min.pdf").read_bytes())
         self.assertTrue(zipfile.is_zipfile(out / "2024/1/1/a/b/docx.bin"))
         self.assertEqual((out / "2024/1/1/a/b/txt.bin").read_bytes(), b"hello")
-        self.assertEqual((out / "2024/1/1/a/b/orphan.bin").read_bytes(), b"zzz")  # órfão copiado
+        self.assertEqual((out / "2024/1/1/a/b/orphan.bin").read_bytes(), b"zzz")  # orphan copied
         self.assertEqual((out / "2024/1/1/a/b/vid.bin").read_bytes(), (ROOT / "dummies/min.mp4").read_bytes())
 
     def test_orphans_skip(self):

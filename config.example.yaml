@@ -3,17 +3,17 @@ database:
   port: 5432
   name: alfresco
   user: alfresco
-  password_env: PGPASSWORD   # nome da variável de ambiente com a senha
+  password_env: PGPASSWORD   # name of the environment variable holding the password
 
 paths:
   contentstore: /opt/alfresco/alf_data/contentstore
   output: ./backup
 
-unknown_mimetype: copy   # (reservado) mimetypes sem regra: copy = copia o original
-orphans: copy            # arquivos sem registro no banco: copy | skip
+unknown_mimetype: copy   # mimetypes with no rule: copy = keep the original
+orphans: copy            # files with no database record: copy | skip
 
-# Mimetype exato vence glob; entre globs, o mais específico (mais longo) vence.
-# 'dummy' é relativo a este arquivo de config.
+# Exact mimetype beats glob; among globs the most specific (longest) wins.
+# 'dummy' paths are relative to this config file.
 rules:
   - {match: application/pdf, dummy: dummies/min.pdf}
 
@@ -21,7 +21,7 @@ rules:
   - {match: application/vnd.openxmlformats-officedocument.wordprocessingml.document, dummy: dummies/min.docx}
   - {match: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet, dummy: dummies/min.xlsx}
   - {match: application/vnd.openxmlformats-officedocument.presentationml.presentation, dummy: dummies/min.pptx}
-  # Office legado (OLE)
+  # Legacy Office (OLE)
   - {match: application/msword, dummy: dummies/min.doc}
   - {match: application/vnd.ms-excel, dummy: dummies/min.xls}
   - {match: application/vnd.ms-powerpoint, dummy: dummies/min.ppt}
@@ -30,7 +30,7 @@ rules:
   - {match: application/vnd.oasis.opendocument.spreadsheet, dummy: dummies/min.ods}
   - {match: application/vnd.oasis.opendocument.presentation, dummy: dummies/min.odp}
 
-  # Imagens
+  # Images
   - {match: image/png, dummy: dummies/min.png}
   - {match: image/jpeg, dummy: dummies/min.jpg}
   - {match: image/gif, dummy: dummies/min.gif}
@@ -38,13 +38,13 @@ rules:
   - {match: image/tiff, dummy: dummies/min.tif}
   - {match: "image/*", dummy: dummies/min.png}
 
-  # Áudio
+  # Audio
   - {match: audio/mpeg, dummy: dummies/min.mp3}
   - {match: audio/x-wav, dummy: dummies/min.wav}
   - {match: audio/ogg, dummy: dummies/min.ogg}
   - {match: "audio/*", dummy: dummies/min.mp3}
 
-  # Vídeo
+  # Video
   - {match: video/mp4, dummy: dummies/min.mp4}
   - {match: video/webm, dummy: dummies/min.webm}
   - {match: "video/*", dummy: dummies/min.mp4}

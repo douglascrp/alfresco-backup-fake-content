@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Backup "leve" de Alfresco: dump do PostgreSQL + contentstore com dummies.
+"""Lightweight Alfresco backup: PostgreSQL dump + contentstore with dummy content.
 
-Subcomandos: dump-db, copy-content, all.  Sem dependências além de PyYAML;
-o PostgreSQL é acessado via binários pg_dump/psql.
+Subcommands: dump-db, copy-content, all.  No dependencies besides PyYAML;
+PostgreSQL is accessed through the pg_dump/psql binaries.
 """
 import argparse
 import concurrent.futures as cf
@@ -44,18 +44,18 @@ def load_config(path):
 
 def validate_rules(cfg):
     if cfg["unknown_mimetype"] != "copy":
-        raise SystemExit("unknown_mimetype: só 'copy' é suportado")
+        raise SystemExit("unknown_mimetype: only 'copy' is supported")
     if cfg["orphans"] not in ("copy", "skip"):
-        raise SystemExit("orphans deve ser 'copy' ou 'skip'")
+        raise SystemExit("orphans must be 'copy' or 'skip'")
     for r in cfg["rules"]:
         if "match" not in r or "dummy" not in r:
-            raise SystemExit(f"regra inválida (precisa de match e dummy): {r}")
+            raise SystemExit(f"invalid rule (needs match and dummy): {r}")
         if not r["dummy"].is_file():
-            raise SystemExit(f"dummy não encontrado: {r['dummy']} (rode gen_dummies.py)")
+            raise SystemExit(f"dummy not found: {r['dummy']} (run gen_dummies.py)")
 
 
 class RuleSet:
-    """Exato vence glob; entre globs, o mais longo (mais específico) vence; depois, a ordem."""
+    """Exact match beats glob; among globs the longest (most specific) wins; then file order."""
 
     def __init__(self, rules):
         self.exact = {}
@@ -108,12 +108,12 @@ def dump_db(cfg, outdir):
     cmd = ["pg_dump", "-Fc", *_pg_args(db), "-f", str(out), db.get("name", "alfresco")]
     print("+", " ".join(cmd))
     subprocess.run(cmd, check=True, env=_pg_env(db))
-    print(f"dump gerado: {out} ({out.stat().st_size} bytes)")
+    print(f"dump written: {out} ({out.stat().st_size} bytes)")
     return out
 
 
 def iter_db_mimetypes(cfg):
-    """Gera (content_url, mimetype) via psql com FETCH_COUNT (streaming)."""
+    """Yield (content_url, mimetype) through psql with FETCH_COUNT (streaming)."""
     db = cfg["database"]
     cmd = ["psql", "-X", "-A", "-t", "-F", "\t", "-v", "FETCH_COUNT=20000",
            *_pg_args(db), "-d", db.get("name", "alfresco"), "-c", MIME_QUERY]
@@ -122,7 +122,7 @@ def iter_db_mimetypes(cfg):
         url, _, mime = line.rstrip("\n").partition("\t")
         yield url, mime
     if p.wait() != 0:
-        raise SystemExit("psql falhou ao consultar os mimetypes")
+        raise SystemExit("psql failed while querying mimetypes")
 
 
 # ---------------------------------------------------------------- contentstore
@@ -136,7 +136,7 @@ def build_mime_map(pairs):
 
 
 def decide(rel, mime_map, rules, cfg):
-    """Retorna (acao, dummy|None, mimetype). acao: copy | dummy | skip."""
+    """Return (action, dummy|None, mimetype). action: copy | dummy | skip."""
     mime = mime_map.get(rel)
     if mime is None:
         return ("skip" if cfg["orphans"] == "skip" else "copy"), None, ""
@@ -149,7 +149,7 @@ def decide(rel, mime_map, rules, cfg):
 def copy_content(cfg, outdir, mime_map, dry_run=False, workers=4, link=False, include_deleted=False):
     src = Path(cfg["paths"]["contentstore"])
     if not src.is_dir():
-        raise SystemExit(f"contentstore não encontrado: {src}")
+        raise SystemExit(f"contentstore not found: {src}")
     dst_root = Path(outdir) / "contentstore"
     rules = RuleSet(cfg["rules"])
     stats = defaultdict(lambda: {"files": 0, "orig": 0, "out": 0})
@@ -193,7 +193,7 @@ def copy_content(cfg, outdir, mime_map, dry_run=False, workers=4, link=False, in
                 manifest.append((rel, mime, action, st.st_size, out_size))
         except FileNotFoundError:
             with lock:
-                errors.append((rel, "desapareceu durante a cópia"))
+                errors.append((rel, "vanished during copy"))
         except OSError as e:
             with lock:
                 errors.append((rel, str(e)))
@@ -204,7 +204,7 @@ def copy_content(cfg, outdir, mime_map, dry_run=False, workers=4, link=False, in
                 yield Path(root) / n
 
     with cf.ThreadPoolExecutor(max_workers=max(1, workers)) as ex:
-        # consome em lotes para não materializar milhões de futures
+        # submit in bounded batches to avoid materializing millions of futures
         it = files()
         pending = set()
         for p in it:
@@ -225,23 +225,23 @@ def copy_content(cfg, outdir, mime_map, dry_run=False, workers=4, link=False, in
 def report(stats, errors, manifest, outdir, dry_run):
     tot_o = sum(s["orig"] for s in stats.values())
     tot_n = sum(s["out"] for s in stats.values())
-    print(f"\n{'ação:mimetype':70} {'arqs':>8} {'original':>14} {'saída':>14}")
+    print(f"\n{'action:mimetype':70} {'files':>8} {'original':>14} {'output':>14}")
     for k in sorted(stats, key=lambda k: -stats[k]["orig"]):
         s = stats[k]
         print(f"{k[:70]:70} {s['files']:8} {s['orig']:14} {s['out']:14}")
     print(f"{'TOTAL':70} {sum(s['files'] for s in stats.values()):8} {tot_o:14} {tot_n:14}")
     if tot_o:
-        print(f"economia: {tot_o - tot_n} bytes ({100 * (tot_o - tot_n) / tot_o:.1f}%)"
+        print(f"saved: {tot_o - tot_n} bytes ({100 * (tot_o - tot_n) / tot_o:.1f}%)"
               + (" [dry-run]" if dry_run else ""))
     for rel, msg in errors:
-        print(f"AVISO {rel}: {msg}", file=sys.stderr)
+        print(f"WARNING {rel}: {msg}", file=sys.stderr)
     if not dry_run:
         mp = Path(outdir) / "manifest.csv"
         with open(mp, "w", newline="", encoding="utf-8") as f:
             w = csv.writer(f)
             w.writerow(["path", "mimetype", "action", "original_size", "output_size"])
             w.writerows(sorted(manifest))
-        print(f"manifesto: {mp}")
+        print(f"manifest: {mp}")
 
 
 # ---------------------------------------------------------------- CLI
@@ -250,10 +250,10 @@ def main(argv=None):
     ap.add_argument("command", choices=["dump-db", "copy-content", "all"])
     ap.add_argument("-c", "--config", default="config.yaml")
     ap.add_argument("-o", "--output", help="sobrescreve paths.output")
-    ap.add_argument("--dry-run", action="store_true", help="não escreve; só relata")
+    ap.add_argument("--dry-run", action="store_true", help="write nothing; only report")
     ap.add_argument("--workers", type=int, default=4)
-    ap.add_argument("--link", action="store_true", help="hardlink dos dummies (economiza espaço/inodes)")
-    ap.add_argument("--include-deleted", action="store_true", help="copia também contentstore.deleted")
+    ap.add_argument("--link", action="store_true", help="hardlink the dummies (saves space/inodes)")
+    ap.add_argument("--include-deleted", action="store_true", help="also copy contentstore.deleted")
     a = ap.parse_args(argv)
 
     cfg = load_config(a.config)
@@ -265,9 +265,9 @@ def main(argv=None):
     if a.command in ("dump-db", "all") and not a.dry_run:
         dump_db(cfg, outdir)
     if a.command in ("copy-content", "all"):
-        print("consultando mimetypes no banco...")
+        print("querying mimetypes from the database...")
         mime_map = build_mime_map(iter_db_mimetypes(cfg))
-        print(f"{len(mime_map)} content URLs com mimetype")
+        print(f"{len(mime_map)} content URLs with a mimetype")
         copy_content(cfg, outdir, mime_map, a.dry_run, a.workers, a.link, a.include_deleted)
 
 

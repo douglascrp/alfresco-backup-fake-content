@@ -1,33 +1,34 @@
 # alfresco-backup-fake-content
 
-Gera um backup **válido porém leve** de um Alfresco: dump completo do PostgreSQL + `contentstore`
-em que arquivos de mimetypes configurados (PDF, Office, imagem, áudio, vídeo...) são substituídos
-por um dummy mínimo e válido do mesmo tipo. Os demais arquivos são copiados normalmente.
+Produces a **valid but lightweight** Alfresco backup: a full PostgreSQL dump plus a `contentstore`
+in which files of configured mimetypes (PDF, Office, images, audio, video, ...) are replaced by a
+minimal, valid dummy of the same type. All other files are copied as-is. The goal is restoring a
+production backup on a smaller test server to validate business logic and customizations.
 
-## Requisitos
-Python 3, PyYAML, `pg_dump` e `psql` no PATH (e acesso de leitura ao banco).
+## Requirements
+Python 3, PyYAML, `pg_dump` and `psql` on the PATH (and read access to the database).
 
-## Uso
+## Usage
 ```bash
-cp config.example.yaml config.yaml   # ajuste database/paths/rules
+cp config.example.yaml config.yaml   # adjust database/paths/rules
 export PGPASSWORD=...
 python3 alfresco_backup.py all -c config.yaml            # dump + contentstore
-python3 alfresco_backup.py copy-content --dry-run        # só relatório de economia
+python3 alfresco_backup.py copy-content --dry-run        # report savings only
 python3 alfresco_backup.py copy-content --workers 8 --link
 ```
-Saída: `backup/alfresco.dump` (`pg_restore`), `backup/contentstore/`, `backup/manifest.csv`.
+Output: `backup/alfresco.dump` (restore with `pg_restore`), `backup/contentstore/`, `backup/manifest.csv`.
 
-## Configuração
-`rules` mapeia mimetype (exato ou glob, ex. `image/*`) → arquivo dummy. Exato vence glob; entre globs
-vence o mais específico. Mimetypes sem regra e arquivos órfãos (sem registro no DB) são copiados
-(`orphans: skip` para ignorá-los). Dummies são regenerados com `python3 gen_dummies.py` (ffmpeg só
-para jpg/tif/mp3/mp4/ogg/webm; LibreOffice só para .doc/.xls/.ppt).
+## Configuration
+`rules` maps a mimetype (exact or glob, e.g. `image/*`) to a dummy file. Exact beats glob; among
+globs the most specific wins. Mimetypes without a rule and orphan files (no database record) are
+copied (`orphans: skip` ignores the latter). Dummies are regenerated with `python3 gen_dummies.py`
+(ffmpeg is only needed for jpg/tif/mp3/mp4/ogg/webm; LibreOffice only for .doc/.xls/.ppt).
 
-## Atenções
-- Restaure dump + contentstore na mesma versão do Alfresco e **reindexe** (Solr/ES) no destino.
-- `content_size` no banco diverge do tamanho real dos dummies (esperado).
-- Execute o dump e a cópia próximos no tempo; arquivos removidos durante a cópia geram aviso, não erro.
-- `pg_dump`/`psql` não estavam instalados na máquina de desenvolvimento: o acesso ao DB não foi testado de ponta a ponta.
+## Caveats
+- Restore the dump and contentstore on the same Alfresco version and **reindex** (Solr/ES) on the target.
+- `content_size` in the database differs from the real size of the dummies (expected).
+- Run the dump and the copy close in time; files removed during the copy produce a warning, not an error.
+- The database access path (`pg_dump`/`psql`) has not been tested end to end.
 
-## Testes
+## Tests
 `python3 -m unittest discover -s tests`

@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Gera os arquivos dummy mínimos (e válidos) usados no lugar do conteúdo original.
+"""Generate the minimal (and valid) dummy files used in place of the original content.
 
-Stdlib para PDF, OOXML, ODF, PNG, GIF, BMP e WAV. ffmpeg (opcional, só na geração)
-para JPEG, TIFF, MP3, MP4, OGG. Os resultados ficam em dummies/ e devem ser versionados.
+Stdlib for PDF, OOXML, ODF, PNG, GIF, BMP and WAV. ffmpeg (optional, generation time only)
+for JPEG, TIFF, MP3, MP4, OGG, WEBM. Results live in dummies/ and should be committed.
 """
 import shutil
 import struct
@@ -129,16 +129,16 @@ def make_wav() -> bytes:
 
 def ffmpeg(args, out: Path):
     if not shutil.which("ffmpeg"):
-        print(f"AVISO: ffmpeg ausente, pulando {out.name}", file=sys.stderr)
+        print(f"WARNING: ffmpeg missing, skipping {out.name}", file=sys.stderr)
         return
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", *args, str(out)], check=True)
 
 
 def libreoffice_legacy():
-    """Converte os OOXML mínimos em .doc/.xls/.ppt legados (requer LibreOffice na geração)."""
+    """Convert the minimal OOXML files into legacy .doc/.xls/.ppt (needs LibreOffice at generation time)."""
     exe = shutil.which("soffice") or shutil.which("libreoffice")
     if not exe:
-        print("AVISO: LibreOffice ausente, pulando .doc/.xls/.ppt", file=sys.stderr)
+        print("WARNING: LibreOffice missing, skipping .doc/.xls/.ppt", file=sys.stderr)
         return
     for src, fmt, ext in (("min.docx", "doc:MS Word 97", "doc"), ("min.xlsx", "xls:MS Excel 97", "xls"),
                           ("min.pptx", "ppt:MS PowerPoint 97", "ppt")):
