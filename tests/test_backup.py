@@ -56,6 +56,22 @@ class BackupTest(unittest.TestCase):
         self.assertEqual((out / "2024/1/1/a/b/orphan.bin").read_bytes(), b"zzz")  # orphan copied
         self.assertEqual((out / "2024/1/1/a/b/vid.bin").read_bytes(), (ROOT / "dummies/min.mp4").read_bytes())
 
+    def test_protected_never_replaced(self):
+        # even an aggressive catch-all rule must not touch text/XML/JS/JSON
+        self.cfg["rules"].append({"match": "*/*", "dummy": ROOT / "dummies/min.pdf"})
+        pairs = {"t": "text/plain", "x": "text/xml", "ax": "application/xml", "j": "application/javascript",
+                 "tj": "text/javascript", "s": "image/svg+xml", "ax2": "application/atom+xml",
+                 "js": "application/json"}
+        for k, m in pairs.items():
+            rel = f"2024/2/2/c/d/{k}.bin"
+            p = self.cs / rel
+            p.parent.mkdir(parents=True, exist_ok=True)
+            p.write_bytes(f"<cfg {k}/>".encode())
+            self.mime[rel] = m
+        out = self.run_copy()
+        for k in pairs:
+            self.assertEqual((out / f"2024/2/2/c/d/{k}.bin").read_bytes(), f"<cfg {k}/>".encode())
+
     def test_orphans_skip(self):
         self.cfg["orphans"] = "skip"
         out = self.run_copy()

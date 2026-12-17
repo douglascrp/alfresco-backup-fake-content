@@ -24,6 +24,12 @@ globs the most specific wins. Mimetypes without a rule and orphan files (no data
 copied (`orphans: skip` ignores the latter). Dummies are regenerated with `python3 gen_dummies.py`
 (ffmpeg is only needed for jpg/tif/mp3/mp4/ogg/webm; LibreOffice only for .doc/.xls/.ppt).
 
+## Protected files
+Files of type text (`text/*`, including txt), XML (`application/xml`, any `*+xml`), JavaScript and JSON are
+**never** replaced, regardless of the rules (hard-coded in `PROTECTED_MIMETYPES`, not configurable):
+Alfresco stores configuration and customizations there (Data Dictionary, models, scripts, user
+profiles, site settings). A rule overlapping them only prints a warning and has no effect.
+
 ## Caveats
 - Restore the dump and contentstore on the same Alfresco version and **reindex** (Solr/ES) on the target.
 - `content_size` in the database differs from the real size of the dummies (expected).

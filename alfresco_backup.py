@@ -26,6 +26,25 @@ MIME_QUERY = (
 )
 
 
+# Hard-coded and NOT configurable: Alfresco keeps configuration and customizations (Data Dictionary,
+# models, workflows, scripts, user profiles, site settings) as text/XML/JavaScript content.
+# These are always copied as-is, whatever the rules say.
+PROTECTED_MIMETYPES = (
+    "text/*",                  # text/plain, text/xml, text/javascript, text/html, text/css, ...
+    "application/xml",         # (text/xml is covered by text/*)
+    "*+xml",                   # image/svg+xml, application/atom+xml, ...
+    "application/javascript",
+    "application/x-javascript",
+    "application/ecmascript",
+    "application/json",
+)
+
+
+def is_protected(mimetype):
+    m = (mimetype or "").lower().split(";")[0].strip()
+    return any(fnmatch.fnmatchcase(m, pat) for pat in PROTECTED_MIMETYPES)
+
+
 # ---------------------------------------------------------------- config
 def load_config(path):
     base = Path(path).resolve().parent
@@ -50,6 +69,10 @@ def validate_rules(cfg):
     for r in cfg["rules"]:
         if "match" not in r or "dummy" not in r:
             raise SystemExit(f"invalid rule (needs match and dummy): {r}")
+        m = str(r["match"]).lower()
+        if is_protected(m) or any(fnmatch.fnmatchcase(p.replace("*", "x"), m) for p in PROTECTED_MIMETYPES):
+            print(f"WARNING: rule '{r['match']}' overlaps protected text/XML/JS mimetypes; "
+                  "those files are always copied unchanged", file=sys.stderr)
         if not r["dummy"].is_file():
             raise SystemExit(f"dummy not found: {r['dummy']} (run gen_dummies.py)")
 
@@ -140,6 +163,8 @@ def decide(rel, mime_map, rules, cfg):
     mime = mime_map.get(rel)
     if mime is None:
         return ("skip" if cfg["orphans"] == "skip" else "copy"), None, ""
+    if is_protected(mime):
+        return "copy", None, mime
     dummy = rules.lookup(mime)
     if dummy:
         return "dummy", dummy, mime
