@@ -121,6 +121,12 @@ def make_bmp() -> bytes:
     return hdr + dib + pix
 
 
+def make_dwg() -> bytes:
+    """Stub DWG: AutoCAD R2000 (AC1015) magic + zero-filled header. Not openable in CAD tools, but
+    identified as DWG by file/magic sniffing (enough for Alfresco/Tika)."""
+    return b"AC1015" + b"\x00" * 6 + b"\x00\x00\x00\x00\x00\x01\x0f\x00" + b"\x00" * 98
+
+
 def make_wav() -> bytes:
     data = b"\x00\x00" * 80
     return (b"RIFF" + struct.pack("<I", 36 + len(data)) + b"WAVEfmt " +
@@ -164,6 +170,7 @@ def main():
     (OUT / "min.png").write_bytes(make_png())
     (OUT / "min.gif").write_bytes(make_gif())
     (OUT / "min.bmp").write_bytes(make_bmp())
+    (OUT / "min.dwg").write_bytes(make_dwg())
     (OUT / "min.wav").write_bytes(make_wav())
     img = ["-f", "lavfi", "-i", "color=c=white:s=16x16:d=1", "-frames:v", "1"]
     ffmpeg(img + ["-q:v", "31"], OUT / "min.jpg")

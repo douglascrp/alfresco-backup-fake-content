@@ -40,6 +40,9 @@ rules:
   - {match: image/gif, dummy: dummies/min.gif}
   - {match: image/bmp, dummy: dummies/min.bmp}
   - {match: image/tiff, dummy: dummies/min.tif}
+  - {match: image/vnd.dwg, dummy: dummies/min.dwg}
+  - {match: application/acad, dummy: dummies/min.dwg}
+  - {match: application/x-dwg, dummy: dummies/min.dwg}
   - {match: "image/*", dummy: dummies/min.png}
 
   # Audio
